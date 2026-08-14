@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>2D 裝甲戰術：指揮中心 (音效升級版)</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #050811;
+            color: #ece8e1;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+        #game-container {
+            position: relative;
+            box-shadow: 0 15px 50px rgba(0,255,204,0.15);
+            border: 2px solid #00ffcc;
+            width: 900px;
+            height: 600px;
+            background: #080c18;
+        }
+        canvas {
+            display: block;
+        }
+        .menu-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(8, 12, 24, 0.98);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+        }
+        .active-layer {
+            display: flex !important;
+        }
+        h1 {
+            color: #00ffcc;
+            letter-spacing: 3px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(0,255,204,0.6);
+            font-size: 30px;
+            text-align: center;
+        }
+        .menu-btn {
+            background: rgba(0, 255, 204, 0.1);
+            color: #00ffcc;
+            border: 2px solid #00ffcc;
+            padding: 12px 32px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 8px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            letter-spacing: 1px;
+        }
+        .menu-btn:hover {
+            background: #00ffcc;
+            color: #050811;
+            box-shadow: 0 0 20px rgba(0,255,204,0.8);
+        }
+        .dev-btn {
+            border-color: #ec4899 !important;
+            color: #ec4899 !important;
+            background: rgba(236, 72, 153, 0.15) !important;
+        }
+        .dev-btn:hover {
+            background: #ec4899 !important;
+            color: #050811 !important;
+            box-shadow: 0 0 20px rgba(236,72,153,0.8) !important;
+        }
+        .shop-item, .level-item {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid #1e293b;
+            padding: 6px 20px;
+            margin: 3px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 540px;
+        }
+        input[type="text"], input[type="password"] {
+            background: #111827;
+            border: 2px solid #00ffcc;
+            color: #00ffcc;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 6px;
+            outline: none;
+            text-align: center;
+            margin-bottom: 12px;
+            width: 260px;
+            letter-spacing: 1px;
+        }
+        #url-bar {
+            position: absolute;
+            top: 12px;
+            right: 15px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #334155;
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #38bdf8;
+            letter-spacing: 1px;
+            z-index: 25;
+            pointer-events: none;
+        }
+        #game-ui {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(14, 22, 36, 0.92);
+            padding: 12px 20px;
+            border-left: 4px solid #00ffcc;
+            border-radius: 4px;
+            font-size: 14px;
+            letter-spacing: 1px;
+            pointer-events: none;
+            display: none;
+            z-index: 10;
+        }
+        #escape-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 2px solid #ef4444;
+            padding: 6px 14px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            display: none;
+            z-index: 25;
+            transition: all 0.2s;
+        }
+        #escape-btn:hover {
+            background: #ef4444;
+            color: #fff;
+            box-shadow: 0 0 10px rgba(239,68,68,0.8);
+        }
+        #ui-help {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background: rgba(14, 22, 36, 0.92);
+            border: 2px solid #ff4655;
+            padding: 12px 18px;
+            border-radius: 4px;
+            font-size: 13px;
+            letter-spacing: 1px;
+            pointer-events: none;
+            line-height: 1.6;
+            display: none;
+            z-index: 10;
+        }
+        #game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(8, 12, 24, 0.96);
+            padding: 30px 50px;
+            border: 3px solid #ff4655;
+            text-align: center;
+            display: none;
+            z-index: 30;
+        }
+        #game-over h2 {
+            color: #ff4655;
+            margin-top: 0;
+            font-size: 28px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="url-bar">🔗 遊戲網址: https://az-atelier.tactical-tank.io</div>
+
+    <div id="game-container">
+        <!-- 首頁選擇畫面 -->
+        <div id="welcome-menu" class="menu-layer active-layer">
+            <h1>裝甲戰術：指揮中心</h1>
+            <p style="color: #94a3b8; margin-bottom: 25px; text-align: center;">請選擇您的身份驗證通道</p>
+            <button class="menu-btn" onclick="playSound('click'); switchLayer('login-menu')">已有帳號，前往登入</button>
+            <button class="menu-btn" style="border-color:#38bdf8; color:#38bdf8;" onclick="playSound('click'); switchLayer('register-menu')">新指揮官，前往註冊</button>
+        </div>
+
+        <!-- 登入畫面 -->
+        <div id="login-menu" class="menu-layer">
+            <h1>指揮官登入</h1>
+            <input type="text" id="login-name" placeholder="請輸入指揮官 ID" autocomplete="off">
+            <input type="password" id="login-pwd" placeholder="請輸入專屬密碼" autocomplete="off">
+            <br>
+            <button class="menu-btn" onclick="playSound('click'); executeLogin()">確認登入</button>
+            <button class="menu-btn" style="border-color:#94a3b8; color:#94a3b8; font-size:14px; padding:6px 20px; margin-top:10px;" onclick="playSound('click'); switchLayer('welcome-menu')">返回選擇</button>
+        </div>
+
+        <!-- 註冊畫面 -->
+        <div id="register-menu" class="menu-layer">
+            <h1>指揮官註冊</h1>
+            <input type="text" id="reg-name" placeholder="請輸入新指揮官 ID (不可重複)" autocomplete="off">
+            <input type="password" id="reg-pwd" placeholder="請設定專屬密碼" autocomplete="off">
+            <br>
+            <button class="menu-btn" style="border-color:#38bdf8; color:#38bdf8;" onclick="playSound('click'); executeRegister()">完成註冊並登入</button>
+            <button class="menu-btn" style="border-color:#94a3b8; color:#94a3b8; font-size:14px; padding:6px 20px; margin-top:10px;" onclick="playSound('click'); switchLayer('welcome-menu')">返回選擇</button>
+        </div>
+
+        <!-- 主選單 -->
+        <div id="main-menu" class="menu-layer">
+            <h1>裝甲戰術：指揮中心</h1>
+            <p style="color: #38bdf8; margin-bottom: 10px;">目前指揮官: <span id="current-commander-display" style="font-weight:bold; color:#fff;"></span></p>
+            <button class="menu-btn" onclick="playSound('click'); openLevelSelect()">選擇作戰區域</button>
+            <button class="menu-btn" onclick="playSound('click'); openShop()">車庫商店 (購買坦克)</button>
+            <button class="menu-btn" style="border-color:#38bdf8; color:#38bdf8;" onclick="playSound('click'); openTutorial()">📖 新手教程 (操作指南)</button>
+            <button class="menu-btn dev-btn" id="dev-toggle-btn" style="display:none;" onclick="playSound('click'); toggleDeveloperMode()">🛠️ [開發者] 開啟無限積分與解鎖</button>
+            <button class="menu-btn" style="border-color:#ef4444; color:#ef4444; font-size:14px; padding:8px 20px; margin-top:15px;" onclick="playSound('click'); commanderLogout()">切換帳號 / 登出</button>
+            <p style="color: #94a3b8; margin-top: 15px;">總累積戰術積分: <span id="total-score" style="color: #ffd700; font-weight:bold;">0</span> 分</p>
+        </div>
+
+        <!-- 新手教程畫面 -->
+        <div id="tutorial-menu" class="menu-layer">
+            <h1>新手指揮官作戰手冊</h1>
+            <div style="background: rgba(15, 23, 42, 0.95); border: 1px solid #38bdf8; padding: 20px 30px; border-radius: 8px; width: 600px; font-size: 14px; line-height: 1.8; color: #cbd5e1; text-align: left;">
+                <p style="color: #00ffcc; margin-top:0;"><strong>1. 基本移動與瞄準：</strong></p>
+                <p>• 使用鍵盤 <strong style="color:#fff;">[W, A, S, D]</strong> 控制裝甲車方向與移動。<br>• 移動滑鼠游標瞄準敵軍位置，按下<strong style="color:#fff;">滑鼠左鍵</strong>即可連續發射主砲攻擊。</p>
+                
+                <p style="color: #00ffcc;"><strong>2. 戰術技能釋放：</strong></p>
+                <p>• 當戰場上累積足夠積分後，按下鍵盤 <strong style="color:#fff;">[空白鍵 (Space)]</strong> 即可發動當前裝甲車的專屬強力大招。</p>
+                
+                <p style="color: #00ffcc;"><strong>3. 車庫系統與積分累積：</strong></p>
+                <p>• 擊毀敵軍可獲得積分。前往「車庫商店」可解鎖重型坦克、突擊車、雷射戰車與天啟毀滅者等高階載具。</p>
+
+                <p style="color: #00ffcc;"><strong>4. 戰場動態撤離：</strong></p>
+                <p>• 戰鬥中若局勢危急，可隨時點擊畫面右上角的按鈕或按下 <strong style="color:#fff;">[Esc]</strong> 鍵退出作戰並返回指揮中心。</p>
+            </div>
+            <button class="menu-btn" style="margin-top:20px;" onclick="playSound('click'); closeTutorial()">了解，返回指揮中心</button>
+        </div>
+
+        <!-- 關卡選擇選單 -->
+        <div id="level-menu" class="menu-layer">
+            <h1>選擇作戰區域</h1>
+            <div class="level-item">
+                <div><strong>零號大壩 (Normal)</strong><br><span style="font-size:12px; color:#94a3b8;">標準難度，敵軍穩健推進</span></div>
+                <button class="menu-btn" style="padding:6px 15px; margin:0; border-color:#22c55e; color:#22c55e;" onclick="playSound('click'); startGame('normal')">出擊</button>
+            </div>
+            <div class="level-item">
+                <div><strong>航天基地 (Confidential)</strong><br><span style="font-size:12px; color:#94a3b8;">中階難度，敵軍加速、狙擊增多</span></div>
+                <button class="menu-btn" style="padding:6px 15px; margin:0; border-color:#eab308; color:#eab308;" onclick="playSound('click'); startGame('confidential')">出擊</button>
+            </div>
+            <div class="level-item">
+                <div><strong>黑夜突圍 (Top-Secret)</strong><br><span style="font-size:12px; color:#94a3b8;">高壓硬核，敵軍全面強化夾擊</span></div>
+                <button class="menu-btn" style="padding:6px 15px; margin:0; border-color:#ef4444; color:#ef4444;" onclick="playSound('click'); startGame('secret')">出擊</button>
+            </div>
+            <button class="menu-btn" style="margin-top:20px; font-size:14px;" onclick="playSound('click'); backToMain()">返回主選單</button>
+        </div>
+
+        <!-- 車庫商店 -->
+        <div id="shop-menu" class="menu-layer">
+            <h1>裝甲車庫商店</h1>
+            <p style="color: #94a3b8; margin-bottom:8px;">可用積分: <span id="shop-score" style="color: #ffd700; font-weight:bold;">0</span> 分</p>
+            
+            <div class="shop-item">
+                <div><strong>標準指揮車</strong><br><span style="font-size:11px; color:#94a3b8;">血200 | 技能: 範圍轟炸(1000分)</span></div>
+                <button class="menu-btn" style="padding:5px 12px; margin:0;" onclick="playSound('click'); selectTank('standard')">裝備</button>
+            </div>
+            <div class="shop-item">
+                <div><strong>重型裝甲坦克</strong><br><span style="font-size:11px; color:#94a3b8;">血400/盾100 | 技能: 範圍轟炸(1000分)</span></div>
+                <button class="menu-btn" id="buy-heavy" style="padding:5px 12px; margin:0;" onclick="playSound('click'); buyTank('heavy', 5000)">5,000 積分</button>
+            </div>
+            <div class="shop-item">
+                <div><strong>閃電突擊車</strong><br><span style="font-size:11px; color:#94a3b8;">血150/盾50/極速 | 技能: 超載衝鋒(400分)</span></div>
+                <button class="menu-btn" id="buy-scout" style="padding:5px 12px; margin:0;" onclick="playSound('click'); buyTank('scout', 10000)">10,000 積分</button>
+            </div>
+            <div class="shop-item">
+                <div><strong>雷霆重炮王</strong><br><span style="font-size:11px; color:#94a3b8;">血300/盾200/高傷 | 技能: 強力重轟(500分)</span></div>
+                <button class="menu-btn" id="buy-thunder" style="padding:5px 12px; margin:0;" onclick="playSound('click'); buyTank('thunder', 20000)">20,000 積分</button>
+            </div>
+            <div class="shop-item">
+                <div><strong>雙管重坦</strong><br><span style="font-size:11px; color:#94a3b8;">雙管齊發 | 技能: 扇形彈幕(300分)</span></div>
+                <button class="menu-btn" id="buy-double" style="padding:5px 12px; margin:0;" onclick="playSound('click'); buyTank('double', 30000)">30,000 積分</button>
+            </div>
+            <div class="shop-item">
+                <div><strong>雷射戰車</strong><br><span style="font-size:11px; color:#38bdf8;">高能雷射光束 | 技能: 巨型激光(600分)</span></div>
+                <button class="menu-btn" id="buy-laser" style="padding:5px 12px; margin:0;" onclick="playSound('click'); buyTank('laser', 40000)">40,000 積分</button>
+            </div>
+            <div class="shop-item">
+                <div><strong>天啟毀滅者</strong><br><span style="font-size:11px; color:#ec4899;">追蹤導彈/重裝 | 技能: 末日核彈(800分)</span></div>
+                <button class="menu-btn" id="buy-apocalypse" style="padding:5px 12px; margin:0;" onclick="playSound('click'); buyTank('apocalypse', 60000)">60,000 積分</button>
+            </div>
+            <button class="menu-btn" style="margin-top:8px; font-size:14px;" onclick="playSound('click'); backToMain()">返回主選單</button>
+        </div>
+
+        <!-- 遊戲畫布與 UI -->
+        <canvas id="gameCanvas" width="900" height="600"></canvas>
+        
+        <button id="escape-btn" onclick="playSound('click'); exitBattle()">🚪 [Esc] 退出作戰</button>
+
+        <div id="game-ui">
+            <strong>作戰區域：<span id="zone-name">零號大壩</span> <span id="dev-mode-tag" style="color:#ec4899; display:none;">[🛠️ 開發者測試]</span></strong><br>
+            生命值 (HP): <span id="hp" style="color:#00ffcc; font-weight:bold;">200</span> / <span id="max-hp">200</span> | 
+            護盾 (Shield): <span id="shield" style="color:#38bdf8; font-weight:bold;">0</span> / <span id="max-shield">0</span><br>
+            戰術積分: <span id="score" style="color:#00ffcc; font-weight:bold;">0</span> 分 | 
+            狀態: <span id="buff-status" style="color:#ffd700;">正常</span>
+        </div>
+        <div id="ui-help">
+            🔴 戰術指南<br>
+            [WASD] 移動 | [滑鼠] 瞄準 | [左鍵] 發射主砲/導彈<br>
+            [空白鍵] <span id="skill-name">專屬技能</span> | [Esc] 退出作戰
+        </div>
+
+        <!-- 遊戲結束選單 -->
+        <div id="game-over">
+            <h2>🔴 裝甲車遭到摧毀</h2>
+            <p>本次獲得積分: <span id="final-score">0</span> 分</p>
+            <button class="menu-btn" onclick="playSound('click'); backToMain()">返回指揮中心</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Web Audio API 音效生成系統
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            let now = audioCtx.currentTime;
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(900, now + 0.08);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now); osc.stop(now + 0.08);
+            } else if (type === 'shoot') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.12);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                osc.start(now); osc.stop(now + 0.12);
+            } else if (type === 'explode') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(120, now);
+                osc.frequency.linearRampToValueAtTime(20, now + 0.3);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'skill') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(800, now + 0.4);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now); osc.stop(now + 0.4);
+            } else if (type === 'hit') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.exponentialRampToValueAtTime(50, now + 0.15);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now); osc.stop(now + 0.15);
+            }
+        }
+
+        let currentCommander = '';
+        let totalScore = 0;
+        let ownedTanks = ['standard'];
+        let selectedTank = 'standard';
+        let isDeveloperMode = false;
+
+        localStorage.setItem('tank_pwd_暗黑花生', 'bruce0801');
+
+        function switchLayer(layerId) {
+            document.querySelectorAll('.menu-layer').forEach(el => el.classList.remove('active-layer'));
+            document.getElementById(layerId).classList.add('active-layer');
+        }
+
+        function loadCommanderData() {
+            if (currentCommander) {
+                totalScore = parseInt(localStorage.getItem(`tank_score_${currentCommander}`)) || 0;
+                ownedTanks = JSON.parse(localStorage.getItem(`tank_owned_${currentCommander}`)) || ['standard'];
+                selectedTank = localStorage.getItem(`tank_selected_${currentCommander}`) || 'standard';
+            }
+        }
+
+        function saveCommanderData() {
+            if (currentCommander && !isDeveloperMode) {
+                localStorage.setItem(`tank_score_${currentCommander}`, totalScore);
+                localStorage.setItem(`tank_owned_${currentCommander}`, JSON.stringify(ownedTanks));
+                localStorage.setItem(`tank_selected_${currentCommander}`, selectedTank);
+            }
+        }
+
+        function checkDeveloperStatus() {
+            if (currentCommander === '暗黑花生') {
+                document.getElementById('dev-toggle-btn').style.display = 'inline-block';
+            } else {
+                document.getElementById('dev-toggle-btn').style.display = 'none';
+            }
+        }
+
+        function toggleDeveloperMode() {
+            isDeveloperMode = !isDeveloperMode;
+            if (isDeveloperMode) {
+                ownedTanks = ['standard', 'heavy', 'scout', 'thunder', 'double', 'laser', 'apocalypse'];
+                totalScore = 99999;
+                document.getElementById('dev-toggle-btn').style.background = '#ec4899';
+                document.getElementById('dev-toggle-btn').style.color = '#fff';
+                alert("🛠️ 開發者模式已開啟：已解鎖全戰車，積分設為 99,999！");
+            } else {
+                loadCommanderData();
+                document.getElementById('dev-toggle-btn').style.background = 'rgba(236, 72, 153, 0.15)';
+                document.getElementById('dev-toggle-btn').style.color = '#ec4899';
+                alert("🛠️ 開發者模式已關閉，回復正常帳號狀態。");
+            }
+            document.getElementById('total-score').innerText = totalScore;
+        }
+
+        function executeRegister() {
+            let nameInput = document.getElementById('reg-name').value.trim();
+            let pwdInput = document.getElementById('reg-pwd').value.trim();
+
+            if (!nameInput || !pwdInput) {
+                alert("請完整輸入指揮官 ID 與密碼！");
+                return;
+            }
+
+            let savedPwd = localStorage.getItem(`tank_pwd_${nameInput}`);
+            if (savedPwd !== null) {
+                alert(`⚠️ 註冊失敗：名字【${nameInput}】已經被其他指揮官註冊過了！請更換一個新名字。`);
+                return;
+            }
+
+            localStorage.setItem(`tank_pwd_${nameInput}`, pwdInput);
+            currentCommander = nameInput;
+            isDeveloperMode = false;
+            loadCommanderData();
+            alert(`🎉 新指揮官【${currentCommander}】註冊成功！`);
+
+            document.querySelectorAll('.menu-layer').forEach(el => el.classList.remove('active-layer'));
+            document.getElementById('main-menu').classList.add('active-layer');
+            document.getElementById('current-commander-display').innerText = currentCommander;
+            document.getElementById('total-score').innerText = totalScore;
+            checkDeveloperStatus();
+        }
+
+        function executeLogin() {
+            let nameInput = document.getElementById('login-name').value.trim();
+            let pwdInput = document.getElementById('login-pwd').value.trim();
+
+            if (!nameInput || !pwdInput) {
+                alert("請完整輸入指揮官 ID 與密碼！");
+                return;
+            }
+
+            let savedPwd = localStorage.getItem(`tank_pwd_${nameInput}`);
+
+            if (savedPwd === null) {
+                alert("❌ 查無此指揮官 ID！請確認名稱是否正確，或前往註冊新帳號。");
+                return;
+            }
+
+            if (savedPwd !== pwdInput) {
+                alert("❌ 密碼錯誤！請重新輸入。");
+                return;
+            }
+
+            currentCommander = nameInput;
+            isDeveloperMode = false;
+            loadCommanderData();
+            alert(`歡迎回來，指揮官【${currentCommander}】！`);
+
+            document.querySelectorAll('.menu-layer').forEach(el => el.classList.remove('active-layer'));
+            document.getElementById('main-menu').classList.add('active-layer');
+            document.getElementById('current-commander-display').innerText = currentCommander;
+            document.getElementById('total-score').innerText = totalScore;
+            checkDeveloperStatus();
+        }
+
+        function commanderLogout() {
+            currentCommander = '';
+            isDeveloperMode = false;
+            document.getElementById('main-menu').classList.remove('active-layer');
+            document.getElementById('welcome-menu').classList.add('active-layer');
+            document.getElementById('login-name').value = '';
+            document.getElementById('login-pwd').value = '';
+            document.getElementById('reg-name').value = '';
+            document.getElementById('reg-pwd').value = '';
+        }
+
+        let player = {
+            x: 450, y: 300, radius: 20, speed: 3.0, angle: 0, 
+            hp: 200, maxHp: 200, shield: 0, maxShield: 0, 
+            fireRate: 14, damage: 1, isDoubleBarrel: false, isLaser: false, isApocalypse: false,
+            doubleFireTimer: 0, permanentBuff: false, shieldRegenTimer: 0
+        };
+
+        let keys = {};
+        let mouse = { x: 0, y: 0, down: false };
+        let bullets = [];
+        let missiles = [];
+        let enemyBullets = [];
+        let enemies = [];
+        let powerups = [];
+        let explosions = [];
+        let score = 0;
+        let gameTime = 0;
+        let currentDifficulty = 'normal';
+        let gameActive = false;
+        let isGameOver = false;
+        let activeLaser = null;
+        let bigLaserEffect = null;
+        let nukeEffect = null;
+
+        function openLevelSelect() {
+            document.getElementById('main-menu').classList.remove('active-layer');
+            document.getElementById('level-menu').classList.add('active-layer');
+        }
+        function openShop() {
+            document.getElementById('main-menu').classList.remove('active-layer');
+            document.getElementById('shop-menu').classList.add('active-layer');
+            document.getElementById('shop-score').innerText = isDeveloperMode ? "99999 (開發者無限)" : totalScore;
+            updateShopUI();
+        }
+        function openTutorial() {
+            document.getElementById('main-menu').classList.remove('active-layer');
+            document.getElementById('tutorial-menu').classList.add('active-layer');
+        }
+        function closeTutorial() {
+            document.getElementById('tutorial-menu').classList.remove('active-layer');
+            document.getElementById('main-menu').classList.add('active-layer');
+        }
+        
+        function backToMain() {
+            document.getElementById('main-menu').classList.add('active-layer');
+            document.getElementById('level-menu').classList.remove('active-layer');
+            document.getElementById('shop-menu').classList.remove('active-layer');
+            document.getElementById('tutorial-menu').classList.remove('active-layer');
+            document.getElementById('game-ui').style.display = 'none';
+            document.getElementById('escape-btn').style.display = 'none';
+            document.getElementById('ui-help').style.display = 'none';
+            document.getElementById('game-over').style.display = 'none';
+            gameActive = false;
+            if (!isDeveloperMode) {
+                loadCommanderData();
+            }
+            document.getElementById('total-score').innerText = totalScore;
+        }
+
+        function exitBattle() {
+            if (confirm("確定要放棄當前作戰並退出返回指揮中心嗎？")) {
+                backToMain();
+            }
+        }
+
+        function updateShopUI() {
+            const tanks = [
+                { id: 'heavy', cost: 5000 },
+                { id: 'scout', cost: 10000 },
+                { id: 'thunder', cost: 20000 },
+                { id: 'double', cost: 30000 },
+                { id: 'laser', cost: 40000 },
+                { id: 'apocalypse', cost: 60000 }
+            ];
+
+            tanks.forEach(t => {
+                const btn = document.getElementById(`buy-${t.id}`);
+                if (isDeveloperMode || ownedTanks.includes(t.id)) {
+                    btn.innerText = selectedTank === t.id ? "使用中" : "裝備";
+                    btn.onclick = () => { playSound('click'); selectTank(t.id); };
+                } else {
+                    btn.innerText = `${t.cost.toLocaleString()} 積分`;
+                    btn.onclick = () => { playSound('click'); buyTank(t.id, t.cost); };
+                }
+            });
+        }
+
+        function selectTank(type) {
+            selectedTank = type;
+            saveCommanderData();
+            updateShopUI();
+            alert("已成功切換坦克！");
+        }
+
+        function buyTank(type, cost) {
+            if (totalScore >= cost) {
+                if (!isDeveloperMode) totalScore -= cost;
+                ownedTanks.push(type);
+                selectedTank = type;
+                saveCommanderData();
+                document.getElementById('total-score').innerText = totalScore;
+                document.getElementById('shop-score').innerText = isDeveloperMode ? "99999 (開發者無限)" : totalScore;
+                updateShopUI();
+                alert("購買成功並已裝備！");
+            } else {
+                alert("戰術積分不足！");
+            }
+        }
+
+        function startGame(difficulty) {
+            currentDifficulty = difficulty;
+            document.getElementById('level-menu').classList.remove('active-layer');
+            document.getElementById('game-ui').style.display = 'block';
+            document.getElementById('escape-btn').style.display = 'block';
+            document.getElementById('ui-help').style.display = 'block';
+            
+            if (isDeveloperMode) {
+                document.getElementById('dev-mode-tag').style.display = 'inline';
+            } else {
+                document.getElementById('dev-mode-tag').style.display = 'none';
+            }
+
+            let zoneNames = { 'normal': '零號大壩', 'confidential': '航天基地', 'secret': '黑夜突圍' };
+            document.getElementById('zone-name').innerText = zoneNames[difficulty];
+
+            let skillText = "";
+            if (selectedTank === 'heavy') {
+                player.maxHp = 400; player.maxShield = 100; player.speed = 2.2; player.fireRate = 16; player.damage = 1; player.isDoubleBarrel = false; player.isLaser = false; player.isApocalypse = false; player.permanentBuff = false;
+                skillText = "範圍轟炸 (需 1000 積分)";
+            } else if (selectedTank === 'scout') {
+                player.maxHp = 150; player.maxShield = 50; player.speed = 4.2; player.fireRate = 7; player.damage = 1; player.isDoubleBarrel = false; player.isLaser = false; player.isApocalypse = false; player.permanentBuff = true;
+                skillText = "超載衝鋒 (需 400 積分)";
+            } else if (selectedTank === 'thunder') {
+                player.maxHp = 300; player.maxShield = 200; player.speed = 2.0; player.fireRate = 20; player.damage = 2; player.isDoubleBarrel = false; player.isLaser = false; player.isApocalypse = false; player.permanentBuff = false;
+                skillText = "強力重轟 (需 500 積分)";
+            } else if (selectedTank === 'double') {
+                player.maxHp = 350; player.maxShield = 150; player.speed = 2.4; player.fireRate = 12; player.damage = 1; player.isDoubleBarrel = true; player.isLaser = false; player.isApocalypse = false; player.permanentBuff = false;
+                skillText = "扇形彈幕 (需 300 積分)";
+            } else if (selectedTank === 'laser') {
+                player.maxHp = 250; player.maxShield = 100; player.speed = 3.2; player.fireRate = 4; player.damage = 0.6; player.isDoubleBarrel = false; player.isLaser = true; player.isApocalypse = false; player.permanentBuff = false;
+                skillText = "巨型毀滅激光 (需 600 積分)";
+            } else if (selectedTank === 'apocalypse') {
+                player.maxHp = 500; player.maxShield = 300; player.speed = 2.0; player.fireRate = 15; player.damage = 3; player.isDoubleBarrel = false; player.isLaser = false; player.isApocalypse = true; player.permanentBuff = false;
+                skillText = "末日核彈 (需 800 積分)";
+            } else {
+                player.maxHp = 200; player.maxShield = 0; player.speed = 3.0; player.fireRate = 14; player.damage = 1; player.isDoubleBarrel = false; player.isLaser = false; player.isApocalypse = false; player.permanentBuff = false;
+                skillText = "範圍轟炸 (需 1000 積分)";
+            }
+
+            document.getElementById('skill-name').innerText = skillText;
+
+            player.hp = player.maxHp;
+            player.shield = player.maxShield;
+            document.getElementById('hp').innerText = player.hp;
+            document.getElementById('max-hp').innerText = player.maxHp;
+            document.getElementById('shield').innerText = player.shield;
+            document.getElementById('max-shield').innerText = player.maxShield;
+
+            score = isDeveloperMode ? 99999 : 0;
+            document.getElementById('score').innerText = score;
+
+            gameTime = 0;
+            bullets = [];
+            missiles = [];
+            enemyBullets = [];
+            enemies = [];
+            powerups = [];
+            explosions = [];
+            activeLaser = null;
+            bigLaserEffect = null;
+            nukeEffect = null;
+            isGameOver = false;
+            gameActive = true;
+        }
+
+        setInterval(() => {
+            if (gameActive && !isGameOver) {
+                gameTime++;
+                if (player.maxShield > 0) {
+                    player.shieldRegenTimer++;
+                    if (player.shieldRegenTimer >= 3 && player.shield < player.maxShield) {
+                        player.shield = Math.min(player.maxShield, player.shield + 5);
+                        document.getElementById('shield').innerText = player.shield;
+                    }
+                }
+            }
+        }, 1000);
+
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (e.code === 'Escape' && gameActive) {
+                exitBattle();
+            }
+        });
+        window.addEventListener('keyup', e => keys[e.code] = false);
+        
+        canvas.addEventListener('mousemove', e => {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener('mousedown', e => {
+            if (e.button === 0 && gameActive && !isGameOver) {
+                mouse.down = true;
+            }
+        });
+        canvas.addEventListener('mouseup', e => { 
+            if (e.button === 0) {
+                mouse.down = false;
+                activeLaser = null;
+            }
+        });
+
+        window.addEventListener('keydown', e => {
+            if (e.code === 'Space' && gameActive && !isGameOver) {
+                let cost = 1000;
+                if (selectedTank === 'scout') cost = 400;
+                else if (selectedTank === 'thunder') cost = 500;
+                else if (selectedTank === 'double') cost = 300;
+                else if (selectedTank === 'laser') cost = 600;
+                else if (selectedTank === 'apocalypse') cost = 800;
+
+                if (isDeveloperMode || score >= cost) {
+                    if (!isDeveloperMode) score -= cost;
+                    document.getElementById('score').innerText = score;
+                    playSound('skill');
+
+                    if (selectedTank === 'scout') {
+                        player.doubleFireTimer = 300;
+                    } else if (selectedTank === 'double') {
+                        for (let i = -3; i <= 3; i++) {
+                            bullets.push({
+                                x: player.x, y: player.y,
+                                vx: Math.cos(player.angle + i * 0.2) * 12,
+                                vy: Math.sin(player.angle + i * 0.2) * 12,
+                                radius: 5, damage: 3
+                            });
+                        }
+                    } else if (selectedTank === 'laser') {
+                        bigLaserEffect = { x: player.x, y: player.y, angle: player.angle, life: 35 };
+                        enemies.forEach(en => en.hp -= 10);
+                    } else if (selectedTank === 'apocalypse') {
+                        nukeEffect = { x: canvas.width / 2, y: canvas.height / 2, radius: 10, maxRadius: 900, life: 40 };
+                        enemies.forEach(en => en.hp -= 20);
+                    } else {
+                        enemies.forEach(en => en.hp -= 2);
+                    }
+                    
+                    ctx.fillStyle = "rgba(236, 72, 153, 0.4)";
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+        });
+
+        function shoot() {
+            if (!gameActive || isGameOver) return;
+            playSound('shoot');
+            if (player.isLaser) {
+                activeLaser = {
+                    x: player.x + Math.cos(player.angle) * 28,
+                    y: player.y + Math.sin(player.angle) * 28,
+                    angle: player.angle,
+                    damage: player.damage
+                };
+            } else if (player.isApocalypse) {
+                bullets.push({
+                    x: player.x + Math.cos(player.angle) * 30,
+                    y: player.y + Math.sin(player.angle) * 30,
+                    vx: Math.cos(player.angle) * 12, vy: Math.sin(player.angle) * 12,
+                    radius: 7, damage: 3
+                });
+                missiles.push({
+                    x: player.x, y: player.y,
+                    vx: Math.cos(player.angle) * 4, vy: Math.sin(player.angle) * 4,
+                    speed: 5.5, damage: 2, radius: 4, life: 180
+                });
+            } else if (player.isDoubleBarrel) {
+                let perpAngle = player.angle + Math.PI / 2;
+                let ox = Math.cos(perpAngle) * 7;
+                let oy = Math.sin(perpAngle) * 7;
+                bullets.push({
+                    x: player.x + Math.cos(player.angle) * 28 + ox,
+                    y: player.y + Math.sin(player.angle) * 28 + oy,
+                    vx: Math.cos(player.angle) * 11, vy: Math.sin(player.angle) * 11,
+                    radius: 4, damage: 1
+                });
+                bullets.push({
+                    x: player.x + Math.cos(player.angle) * 28 - ox,
+                    y: player.y + Math.sin(player.angle) * 28 - oy,
+                    vx: Math.cos(player.angle) * 11, vy: Math.sin(player.angle) * 11,
+                    radius: 4, damage: 1
+                });
+            } else {
+                bullets.push({
+                    x: player.x + Math.cos(player.angle) * 28,
+                    y: player.y + Math.sin(player.angle) * 28,
+                    vx: Math.cos(player.angle) * 10, vy: Math.sin(player.angle) * 10,
+                    radius: player.damage > 1 ? 6 : 4, damage: player.damage
+                });
+            }
+        }
+
+        function getSpawnInterval() {
+            let mult = currentDifficulty === 'secret' ? 0.6 : (currentDifficulty === 'confidential' ? 0.8 : 1.0);
+            let base = (1400 - (gameTime * 15)) * mult;
+            return Math.max(250, base);
+        }
+
+        let spawnTimer = 0;
+        function checkEnemySpawn(delta) {
+            spawnTimer += delta;
+            if (spawnTimer >= getSpawnInterval()) {
+                spawnTimer = 0;
+                spawnEnemy();
+            }
+        }
+
+        function spawnEnemy() {
+            if (!gameActive || isGameOver) return;
+            let edge = Math.floor(Math.random() * 4);
+            let ex, ey;
+            if (edge === 0) { ex = Math.random() * canvas.width; ey = -20; }
+            else if (edge === 1) { ex = Math.random() * canvas.width; ey = canvas.height + 20; }
+            else if (edge === 2) { ex = -20; ey = Math.random() * canvas.height; }
+            else { ex = canvas.width + 20; ey = Math.random() * canvas.height; }
+
+            let rand = Math.random();
+            let type = 'normal';
+            let color = '#ef4444';
+            
+            let speedMultiplier = currentDifficulty === 'secret' ? 1.4 : (currentDifficulty === 'confidential' ? 1.2 : 1.0);
+            let speed = (1.4 + (gameTime * 0.02)) * speedMultiplier;
+            let hp = 1;
+            let radius = 16;
+
+            if ((currentDifficulty !== 'normal' || gameTime > 15) && rand > 0.3) {
+                type = 'sniper'; color = '#c084fc'; speed *= 1.2; radius = 14;
+            }
+            if ((currentDifficulty === 'secret' || gameTime > 30) && rand > 0.7) {
+                type = 'heavy'; color = '#fb923c'; speed *= 0.8; hp = currentDifficulty === 'secret' ? 3 : 2; radius = 22;
+            }
+
+            enemies.push({
+                x: ex, y: ey, radius: radius, speed: speed, hp: hp, type: type, color: color,
+                shootCooldown: Math.random() * 60 + 50,
+                dodgeTimer: 0, dodgeOffset: Math.random() > 0.5 ? 1 : -1
+            });
+        }
+
+        let lastTime = performance.now();
+        let shootTimer = 0;
+
+        function update() {
+            if (!gameActive || isGameOver) return;
+            let now = performance.now();
+            let delta = now - lastTime;
+            lastTime = now;
+
+            checkEnemySpawn(delta);
+
+            if (bigLaserEffect) {
+                bigLaserEffect.life--;
+                if (bigLaserEffect.life <= 0) bigLaserEffect = null;
+            }
+
+            if (nukeEffect) {
+                nukeEffect.radius += 25;
+                nukeEffect.life--;
+                if (nukeEffect.life <= 0) nukeEffect = null;
+            }
+
+            for (let i = explosions.length - 1; i >= 0; i--) {
+                let exp = explosions[i];
+                exp.radius += exp.speed;
+                exp.alpha -= 0.03;
+                if (exp.alpha <= 0) explosions.splice(i, 1);
+            }
+
+            let dx = 0, dy = 0;
+            if (keys['KeyW']) dy -= player.speed;
+            if (keys['KeyS']) dy += player.speed;
+            if (keys['KeyA']) dx -= player.speed;
+            if (keys['KeyD']) dx += player.speed;
+
+            player.x = Math.max(25, Math.min(canvas.width - 25, player.x + dx));
+            player.y = Math.max(25, Math.min(canvas.height - 25, player.y + dy));
+
+            player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+
+            let currentFireInterval = player.permanentBuff ? Math.floor(player.fireRate / 2) : player.fireRate;
+            if (player.doubleFireTimer > 0) {
+                player.doubleFireTimer--;
+                currentFireInterval = Math.floor(currentFireInterval / 2);
+                document.getElementById('buff-status').innerText = `⚡ 強化狀態中 (${Math.ceil(player.doubleFireTimer/60)}s)`;
+                if (player.doubleFireTimer <= 0 && !player.permanentBuff) {
+                    document.getElementById('buff-status').innerText = "正常";
+                }
+            } else if (player.permanentBuff) {
+                document.getElementById('buff-status').innerText = "⚡ 突擊車永久高攻速";
+            }
+
+            if (mouse.down) {
+                shootTimer++;
+                if (player.isLaser) {
+                    shoot();
+                } else if (shootTimer % currentFireInterval === 0) {
+                    shoot();
+                }
+            } else {
+                shootTimer = 0;
+                if (player.isLaser) activeLaser = null;
+            }
+
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                bullets[i].x += bullets[i].vx;
+                bullets[i].y += bullets[i].vy;
+                if (bullets[i].x < 0 || bullets[i].x > canvas.width || bullets[i].y < 0 || bullets[i].y > canvas.height) {
+                    bullets.splice(i, 1);
+                }
+            }
+
+            for (let i = missiles.length - 1; i >= 0; i--) {
+                let m = missiles[i];
+                m.life--;
+                
+                if (enemies.length > 0) {
+                    let closest = enemies[0];
+                    let minDist = Math.hypot(closest.x - m.x, closest.y - m.y);
+                    for (let en of enemies) {
+                        let d = Math.hypot(en.x - m.x, en.y - m.y);
+                        if (d < minDist) {
+                            minDist = d;
+                            closest = en;
+                        }
+                    }
+                    let targetAngle = Math.atan2(closest.y - m.y, closest.x - m.x);
+                    m.vx = Math.cos(targetAngle) * m.speed;
+                    m.vy = Math.sin(targetAngle) * m.speed;
+                }
+
+                m.x += m.vx;
+                m.y += m.vy;
+
+                if (m.life <= 0 || m.x < 0 || m.x > canvas.width || m.y < 0 || m.y > canvas.height) {
+                    missiles.splice(i, 1);
+                    continue;
+                }
+
+                let hitIndex = -1;
+                for (let j = 0; j < enemies.length; j++) {
+                    let en = enemies[j];
+                    if (Math.hypot(m.x - en.x, m.y - en.y) < en.radius + m.radius) {
+                        en.hp -= m.damage;
+                        hitIndex = j;
+                        break;
+                    }
+                }
+                if (hitIndex !== -1) {
+                    missiles.splice(i, 1);
+                }
+            }
+
+            if (activeLaser) {
+                let lx = activeLaser.x;
+                let ly = activeLaser.y;
+                let lAngle = activeLaser.angle;
+                let maxDist = 1200;
+
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    let en = enemies[i];
+                    let dx = en.x - lx;
+                    let dy = en.y - ly;
+                    let proj = dx * Math.cos(lAngle) + dy * Math.sin(lAngle);
+                    if (proj > 0 && proj < maxDist) {
+                        let cx = lx + Math.cos(lAngle) * proj;
+                        let cy = ly + Math.sin(lAngle) * proj;
+                        let dist = Math.hypot(en.x - cx, en.y - cy);
+                        if (dist < en.radius + 6) {
+                            en.hp -= 0.15;
+                        }
+                    }
+                }
+            }
+
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                let eb = enemyBullets[i];
+                eb.x += eb.vx;
+                eb.y += eb.vy;
+
+                let dist = Math.hypot(player.x - eb.x, player.y - eb.y);
+                if (dist < player.radius + eb.radius) {
+                    player.shieldRegenTimer = 0;
+                    playSound('hit');
+                    let damageLeft = eb.damage;
+                    
+                    if (player.shield > 0) {
+                        if (player.shield >= damageLeft) {
+                            player.shield -= damageLeft;
+                            damageLeft = 0;
+                        } else {
+                            damageLeft -= player.shield;
+                            player.shield = 0;
+                        }
+                        document.getElementById('shield').innerText = player.shield;
+                    }
+
+                    if (damageLeft > 0) {
+                        player.hp -= damageLeft;
+                        document.getElementById('hp').innerText = Math.max(0, player.hp);
+                    }
+
+                    enemyBullets.splice(i, 1);
+                    if (player.hp <= 0) {
+                        triggerGameOver();
+                    }
+                    continue;
+                }
+
+                if (eb.x < 0 || eb.x > canvas.width || eb.y < 0 || eb.y > canvas.height) {
+                    enemyBullets.splice(i, 1);
+                }
+            }
+
+            for (let i = powerups.length - 1; i >= 0; i--) {
+                let p = powerups[i];
+                let dist = Math.hypot(player.x - p.x, player.y - p.y);
+                if (dist < player.radius + p.radius) {
+                    playSound('click');
+                    if (p.type === 'hp') {
+                        player.hp = Math.min(player.maxHp, player.hp + 50);
+                        player.shield = Math.min(player.maxShield, player.shield + 30);
+                        document.getElementById('hp').innerText = player.hp;
+                        document.getElementById('shield').innerText = player.shield;
+                    } else if (p.type === 'buff') {
+                        player.doubleFireTimer = 480;
+                    }
+                    powerups.splice(i, 1);
+                }
+            }
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let en = enemies[i];
+                
+                let angleToPlayer = Math.atan2(player.y - en.y, player.x - en.x);
+                en.dodgeTimer++;
+                if (en.dodgeTimer > 80) {
+                    en.dodgeOffset *= -1;
+                    en.dodgeTimer = 0;
+                }
+                
+                let adjustedAngle = angleToPlayer + (en.dodgeOffset * 0.4);
+                en.x += Math.cos(adjustedAngle) * en.speed;
+                en.y += Math.sin(adjustedAngle) * en.speed;
+
+                en.shootCooldown--;
+                if (en.shootCooldown <= 0) {
+                    if (en.type === 'normal') {
+                        en.shootCooldown = 70;
+                        enemyBullets.push({ x: en.x, y: en.y, vx: Math.cos(angleToPlayer) * 4.5, vy: Math.sin(angleToPlayer) * 4.5, radius: 5, damage: 15 });
+                    } else if (en.type === 'sniper') {
+                        en.shootCooldown = 90;
+                        enemyBullets.push({ x: en.x, y: en.y, vx: Math.cos(angleToPlayer) * 7.5, vy: Math.sin(angleToPlayer) * 7.5, radius: 4, damage: 20 });
+                    } else if (en.type === 'heavy') {
+                        en.shootCooldown = 110;
+                        enemyBullets.push({ x: en.x, y: en.y, vx: Math.cos(angleToPlayer) * 3.5, vy: Math.sin(angleToPlayer) * 3.5, radius: 8, damage: 30 });
+                    }
+                }
+
+                let distToPlayer = Math.hypot(player.x - en.x, player.y - en.y);
+                if (distToPlayer < player.radius + en.radius) {
+                    playSound('hit');
+                    player.hp -= 15;
+                    document.getElementById('hp').innerText = Math.max(0, player.hp);
+                    enemies.splice(i, 1);
+                    if (player.hp <= 0) {
+                        triggerGameOver();
+                    }
+                    continue;
+                }
+
+                if (en.hp <= 0) {
+                    playSound('explode');
+                    explosions.push({ x: en.x, y: en.y, radius: 6, speed: 2.5, alpha: 1.0 });
+                    enemies.splice(i, 1);
+                    score += 100;
+                    if (!isDeveloperMode) {
+                        totalScore += 100;
+                        saveCommanderData();
+                    }
+                    document.getElementById('score').innerText = score;
+                    continue;
+                }
+
+                let enemyDestroyed = false;
+                for (let j = bullets.length - 1; j >= 0; j--) {
+                    let b = bullets[j];
+                    let dist = Math.hypot(b.x - en.x, b.y - en.y);
+                    if (dist < en.radius + b.radius) {
+                        en.hp -= b.damage;
+                        bullets.splice(j, 1);
+                        if (en.hp <= 0) enemyDestroyed = true;
+                        break;
+                    }
+                }
+
+                if (enemyDestroyed) {
+                    playSound('explode');
+                    explosions.push({ x: en.x, y: en.y, radius: 6, speed: 2.5, alpha: 1.0 });
+                    if (Math.random() < 0.05) {
+                        powerups.push({
+                            x: en.x, y: en.y, radius: 10,
+                            type: Math.random() < 0.5 ? 'hp' : 'buff'
+                        });
+                    }
+
+                    enemies.splice(i, 1);
+                    score += 100;
+                    if (!isDeveloperMode) {
+                        totalScore += 100;
+                        saveCommanderData();
+                    }
+                    
+                    document.getElementById('score').innerText = score;
+                }
+            }
+        }
+
+        function triggerGameOver() {
+            isGameOver = true;
+            gameActive = false;
+            playSound('explode');
+            document.getElementById('escape-btn').style.display = 'none';
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('game-over').style.display = 'block';
+        }
+
+        function drawTank(x, y, angle, type) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            if (player.shield > 0 && type === selectedTank) {
+                ctx.beginPath();
+                ctx.arc(0, 0, 30, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-22, -22, 10, 44);
+            ctx.fillRect(12, -22, 10, 44);
+            ctx.fillStyle = '#475569';
+            for(let i = -18; i <= 14; i += 8) {
+                ctx.fillRect(-21, i, 8, 4);
+                ctx.fillRect(13, i, 8, 4);
+            }
+
+            let baseColor = '#1f2937';
+            let armorColor = '#374151';
+            let accentColor = '#00ffcc';
+
+            if (type === 'heavy') { baseColor = '#78350f'; armorColor = '#b45309'; accentColor = '#f59e0b'; }
+            else if (type === 'scout') { baseColor = '#1e3a8a'; armorColor = '#2563eb'; accentColor = '#93c5fd'; }
+            else if (type === 'thunder') { baseColor = '#450a0a'; armorColor = '#991b1b'; accentColor = '#ef4444'; }
+            else if (type === 'double') { baseColor = '#022c22'; armorColor = '#065f46'; accentColor = '#10b981'; }
+            else if (type === 'laser') { baseColor = '#082f49'; armorColor = '#0e7490'; accentColor = '#38bdf8'; }
+            else if (type === 'apocalypse') { baseColor = '#3b0764'; armorColor = '#6b21a8'; accentColor = '#ec4899'; }
+
+            ctx.fillStyle = baseColor;
+            ctx.beginPath();
+            ctx.roundRect(-14, -18, 28, 36, 6);
+            ctx.fill();
+            ctx.strokeStyle = armorColor;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = armorColor;
+            ctx.beginPath();
+            ctx.roundRect(-10, -14, 20, 28, 4);
+            ctx.fill();
+
+            ctx.rotate(angle);
+
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.fillStyle = armorColor;
+            ctx.fill();
+            ctx.strokeStyle = accentColor;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            if (type === 'laser') {
+                ctx.fillStyle = '#0284c7';
+                ctx.fillRect(4, -5, 22, 10);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(18, -3, 10, 6);
+            } else if (type === 'double') {
+                ctx.fillStyle = '#047857';
+                ctx.fillRect(4, -9, 24, 6);
+                ctx.fillRect(4, 3, 24, 6);
+            } else if (type === 'thunder') {
+                ctx.fillStyle = '#7f1d1d';
+                ctx.fillRect(4, -8, 28, 16);
+            } else if (type === 'apocalypse') {
+                ctx.fillStyle = '#581c87';
+                ctx.fillRect(4, -10, 30, 8);
+                ctx.fillStyle = '#581c87';
+                ctx.fillRect(4, 2, 30, 8);
+            } else {
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(4, -4, 22, 8);
+                ctx.fillStyle = accentColor;
+                ctx.fillRect(20, -2, 6, 4);
+            }
+
+            ctx.restore();
+        }
+
+        function drawEnemy(en) {
+            ctx.save();
+            ctx.translate(en.x, en.y);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-en.radius + 2, -en.radius + 2, en.radius * 2 - 4, en.radius * 2 - 4);
+
+            ctx.fillStyle = en.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, en.radius - 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(0, 0, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (!gameActive) return;
+
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < canvas.width; x += 40) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += 40) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+
+            for (let exp of explosions) {
+                ctx.beginPath();
+                ctx.arc(exp.x, exp.y, exp.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 100, 50, ${exp.alpha})`;
+                ctx.fill();
+            }
+
+            for (let p of powerups) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = p.type === 'hp' ? '#00ff88' : '#ffd700';
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            for (let en of enemies) {
+                drawEnemy(en);
+            }
+
+            if (activeLaser) {
+                ctx.beginPath();
+                ctx.moveTo(activeLaser.x, activeLaser.y);
+                let endX = activeLaser.x + Math.cos(activeLaser.angle) * 1200;
+                let endY = activeLaser.y + Math.sin(activeLaser.angle) * 1200;
+                ctx.lineTo(endX, endY);
+                ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4; ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(activeLaser.x, activeLaser.y); ctx.lineTo(endX, endY);
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+            }
+
+            if (bigLaserEffect) {
+                ctx.save();
+                ctx.translate(bigLaserEffect.x, bigLaserEffect.y);
+                ctx.rotate(bigLaserEffect.angle);
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.4)'; ctx.fillRect(0, -35, 1500, 70);
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(0, -15, 1500, 30);
+                ctx.restore();
+            }
+
+            if (nukeEffect) {
+                ctx.beginPath();
+                ctx.arc(nukeEffect.x, nukeEffect.y, nukeEffect.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(236, 72, 153, 0.35)'; ctx.fill();
+                ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 5; ctx.stroke();
+            }
+
+            drawTank(player.x, player.y, player.angle, selectedTank);
+
+            ctx.fillStyle = '#ffff00';
+            for (let b of bullets) {
+                ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2); ctx.fill();
+            }
+
+            ctx.fillStyle = '#f43f5e';
+            for (let m of missiles) {
+                ctx.beginPath(); ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2); ctx.fill();
+            }
+
+            for (let eb of enemyBullets) {
+                ctx.fillStyle = eb.radius > 6 ? '#f97316' : '#ff9900';
+                ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.radius, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        loop();
+    </script>
+</body>
+</html>
